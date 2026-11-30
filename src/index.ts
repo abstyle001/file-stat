@@ -1,14 +1,16 @@
-import {readdir, stat} from "node:fs/promises";
+import {readdir, readFile, stat} from "node:fs/promises";
 import path from "node:path";
 
 interface FileInfo {
     count: number;
     size: number;
+    lines: number;
 }
 
 interface ScanResult {
     totalFiles: number;
     totalSize: number;
+    totalLines: number;
     fileTypes: Map<string, FileInfo>;
 }
 
@@ -38,6 +40,27 @@ function paint(text: string, color: string): string {
 
 const IGNORED_DIRS = new Set(["node_modules"]);
 
+function countLines(content: Buffer): number {
+    if (content.length === 0 || content.includes(0)) {
+        return 0;
+    }
+
+    let lines = 0;
+
+    let index = content.indexOf(0x0A);
+
+    while (index !== -1) {
+        lines++;
+        index = content.indexOf(0x0A, index + 1);
+    }
+
+    if (content[content.length - 1] !== 0x0A) {
+        lines++;
+    }
+
+    return lines;
+}
+
 async function scanDir(
     dir: string,
     result: ScanResult
@@ -56,21 +79,30 @@ async function scanDir(
 
             await scanDir(fullPath, result);
         } else if (entry.isFile()) {
-            const fileInfo = await stat(fullPath);
+            const [fileInfo, content] = await Promise.all([
+                stat(fullPath),
+                readFile(fullPath)
+            ]);
+
             const extension = path.extname(entry.name).toLowerCase() || "(No extension name)"
 
             const current = result.fileTypes.get(extension) ?? {
                 count: 0,
-                size: 0
+                size: 0,
+                lines: 0
             }
+
+            const lines = countLines(content);
 
             current.count++;
             current.size += fileInfo.size;
+            current.lines += lines;
 
             result.fileTypes.set(extension, current);
 
             result.totalSize += fileInfo.size;
             result.totalFiles++;
+            result.totalLines += lines;
         }
     }
 }
@@ -109,6 +141,7 @@ async function main(): Promise<void> {
     const result: ScanResult = {
         totalFiles: 0,
         totalSize: 0,
+        totalLines: 0,
         fileTypes: new Map<string, FileInfo>()
     }
 
@@ -120,24 +153,27 @@ async function main(): Promise<void> {
         paint(
             "FileType".padEnd(16) +
             "FileCount".padEnd(16) +
-            "TotalSize",
+            "TotalSize".padEnd(16) +
+            "LineCount",
             colors.bold + colors.yellow
         )
     );
-    console.log(paint("----------------------------------------------", colors.gray));
+    console.log(paint("----------------------------------------------------------", colors.gray));
 
     for (const [extension, info] of result.fileTypes) {
         console.log(
             paint(extension.padEnd(16), colors.cyan) +
             paint(String(info.count).padEnd(16), colors.yellow) +
-            paint(formatSize(info.size), colors.green)
+            paint(formatSize(info.size).padEnd(16), colors.green) +
+            paint(String(info.lines), colors.blue)
         );
     }
 
-    console.log(paint("----------------------------------------------", colors.gray));
+    console.log(paint("----------------------------------------------------------", colors.gray));
 
     console.log(paint(`TotalCount: ${result.totalFiles}`, colors.green));
     console.log(paint(`TotalSize: ${formatSize(result.totalSize)}`, colors.green));
+    console.log(paint(`TotalLines: ${result.totalLines}`, colors.green));
 }
 
 main().catch((err: unknown) => {
