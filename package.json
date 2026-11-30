@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node src/index.ts",
     "check": "tsc --noEmit",
+    "build": "tsc",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
