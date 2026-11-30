@@ -36,6 +36,8 @@ function paint(text: string, color: string): string {
     return `${color}${text}${colors.reset}`;
 }
 
+const IGNORED_DIRS = new Set(["node_modules"]);
+
 async function scanDir(
     dir: string,
     result: ScanResult
@@ -48,6 +50,10 @@ async function scanDir(
         const fullPath = path.join(dir, entry.name);
 
         if (entry.isDirectory()) {
+            if (IGNORED_DIRS.has(entry.name)) {
+                continue;
+            }
+
             await scanDir(fullPath, result);
         } else if (entry.isFile()) {
             const fileInfo = await stat(fullPath);
