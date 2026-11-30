@@ -23,6 +23,7 @@ const colors = {
     blue: "\x1b[34m",
     cyan: "\x1b[36m",
     gray: "\x1b[90m",
+    magenta: "\x1b[35m",
 
     bold: "\x1b[1m"
 };
@@ -125,6 +126,58 @@ function formatSize(bytes: number): string {
     return `${size.toFixed(2)} ${units[unitIndex]}`;
 }
 
+const BAR_WIDTH = 30;
+
+const EIGHTHS = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
+
+const BAR_COLORS = [
+    colors.cyan,
+    colors.yellow,
+    colors.green,
+    colors.blue,
+    colors.magenta,
+    colors.red
+];
+
+function renderBar(share: number): string {
+    const scaled = Math.max(0, Math.min(share, 100)) / 100 * BAR_WIDTH;
+
+    let full = Math.floor(scaled);
+    let fraction = Math.round((scaled - full) * 8);
+
+    if (fraction === 8) {
+        full++;
+        fraction = 0;
+    }
+
+    if (full >= BAR_WIDTH) {
+        full = BAR_WIDTH;
+        fraction = 0;
+    }
+
+    return "█".repeat(full) + EIGHTHS[fraction];
+}
+
+function printShareChart(
+    title: string,
+    shares: Map<string, number>,
+    extColor: Map<string, string>
+): void {
+    console.log(paint(`\n${title}`, colors.bold + colors.yellow));
+
+    const rows = [...shares.entries()].sort((a, b) => b[1] - a[1]);
+
+    for (const [label, share] of rows) {
+        const color = extColor.get(label) ?? colors.cyan;
+
+        console.log(
+            paint(label.padEnd(16), color) +
+            paint(renderBar(share), color) +
+            ` ${share.toFixed(1)}%`
+        );
+    }
+}
+
 async function main(): Promise<void> {
     const inputPath = process.argv[2] ?? ".";
 
@@ -174,6 +227,31 @@ async function main(): Promise<void> {
     console.log(paint(`TotalCount: ${result.totalFiles}`, colors.green));
     console.log(paint(`TotalSize: ${formatSize(result.totalSize)}`, colors.green));
     console.log(paint(`TotalLines: ${result.totalLines}`, colors.green));
+
+    const extColor = new Map<string, string>(
+        Array.from(result.fileTypes.keys(), (extension, index): [string, string] => [
+            extension,
+            BAR_COLORS[index % BAR_COLORS.length]
+        ])
+    );
+
+    const countShares = new Map<string, number>();
+    const sizeShares = new Map<string, number>();
+
+    for (const [extension, info] of result.fileTypes) {
+        countShares.set(
+            extension,
+            result.totalFiles > 0 ? (info.count / result.totalFiles) * 100 : 0
+        );
+
+        sizeShares.set(
+            extension,
+            result.totalSize > 0 ? (info.size / result.totalSize) * 100 : 0
+        );
+    }
+
+    printShareChart("Share by count", countShares, extColor);
+    printShareChart("Share by size", sizeShares, extColor);
 }
 
 main().catch((err: unknown) => {
