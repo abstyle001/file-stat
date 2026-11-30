@@ -34,42 +34,42 @@ Start scan: D:\project\file-stat
 [0m
 [1m[33mFileType        FileCount       TotalSize       LineCount[0m
 [90m----------------------------------------------------------[0m
-[36m(No extension name)[0m[33m40              [0m[32m14.96 KB        [0m[34m71[0m
+[36m(No extension name)[0m[33m45              [0m[32m20.07 KB        [0m[34m76[0m
 [36m.sample         [0m[33m14              [0m[32m25.22 KB        [0m[34m868[0m
 [36m.idx            [0m[33m1               [0m[32m1.24 KB         [0m[34m0[0m
 [36m.pack           [0m[33m1               [0m[32m5.20 KB         [0m[34m0[0m
 [36m.rev            [0m[33m1               [0m[32m80 B            [0m[34m0[0m
 [36m.iml            [0m[33m1               [0m[32m469 B           [0m[34m12[0m
-[36m.xml            [0m[33m3               [0m[32m5.63 KB         [0m[34m147[0m
-[36m.json           [0m[33m3               [0m[32m14.42 KB        [0m[34m461[0m
-[36m.md             [0m[33m1               [0m[32m2.10 KB         [0m[34m50[0m
-[36m.ts             [0m[33m1               [0m[32m6.63 KB         [0m[34m263[0m
+[36m.xml            [0m[33m3               [0m[32m6.12 KB         [0m[34m156[0m
+[36m.json           [0m[33m3               [0m[32m14.51 KB        [0m[34m463[0m
+[36m.md             [0m[33m1               [0m[32m2.56 KB         [0m[34m60[0m
+[36m.ts             [0m[33m5               [0m[32m7.07 KB         [0m[34m280[0m
 [90m----------------------------------------------------------[0m
-[32mTotalCount: 66[0m
-[32mTotalSize: 75.93 KB[0m
-[32mTotalLines: 1872[0m
+[32mTotalCount: 75[0m
+[32mTotalSize: 82.52 KB[0m
+[32mTotalLines: 1915[0m
 [1m[33m
 Share by count[0m
-[36m(No extension name)[0m[36m██████████████████▏[0m 60.6%
-[33m.sample         [0m[33m██████▍[0m 21.2%
-[36m.xml            [0m[36m█▍[0m 4.5%
-[33m.json           [0m[33m█▍[0m 4.5%
-[32m.idx            [0m[32m▌[0m 1.5%
-[34m.pack           [0m[34m▌[0m 1.5%
-[35m.rev            [0m[35m▌[0m 1.5%
-[31m.iml            [0m[31m▌[0m 1.5%
-[32m.md             [0m[32m▌[0m 1.5%
-[34m.ts             [0m[34m▌[0m 1.5%
+[36m(No extension name)[0m[36m██████████████████[0m 60.0%
+[33m.sample         [0m[33m█████▋[0m 18.7%
+[34m.ts             [0m[34m██[0m 6.7%
+[36m.xml            [0m[36m█▎[0m 4.0%
+[33m.json           [0m[33m█▎[0m 4.0%
+[32m.idx            [0m[32m▍[0m 1.3%
+[34m.pack           [0m[34m▍[0m 1.3%
+[35m.rev            [0m[35m▍[0m 1.3%
+[31m.iml            [0m[31m▍[0m 1.3%
+[32m.md             [0m[32m▍[0m 1.3%
 [1m[33m
 Share by size[0m
-[33m.sample         [0m[33m██████████[0m 33.2%
-[36m(No extension name)[0m[36m█████▉[0m 19.7%
-[33m.json           [0m[33m█████▊[0m 19.0%
-[34m.ts             [0m[34m██▋[0m 8.7%
+[33m.sample         [0m[33m█████████▏[0m 30.6%
+[36m(No extension name)[0m[36m███████▎[0m 24.3%
+[33m.json           [0m[33m█████▎[0m 17.6%
+[34m.ts             [0m[34m██▋[0m 8.6%
 [36m.xml            [0m[36m██▎[0m 7.4%
-[34m.pack           [0m[34m██[0m 6.8%
-[32m.md             [0m[32m▉[0m 2.8%
-[32m.idx            [0m[32m▌[0m 1.6%
+[34m.pack           [0m[34m█▉[0m 6.3%
+[32m.md             [0m[32m▉[0m 3.1%
+[32m.idx            [0m[32m▌[0m 1.5%
 [31m.iml            [0m[31m▏[0m 0.6%
 [35m.rev            [0m[35m[0m 0.1%
 ```
@@ -77,7 +77,7 @@ Share by size[0m
 ## Counting rules
 
 - Recursive: all subdirectories are included.
-- node_modules is skipped at every depth. To ignore other directories, edit IGNORED_DIRS in src/index.ts.
+- node_modules is skipped at every depth. To ignore other directories, edit IGNORED_DIRS in src/scan.ts.
 - Extensions are lowercased; files without an extension are grouped as (No extension name).
 - Sizes are formatted as B/KB/MB/GB/TB with two decimals.
 - LineCount is the number of physical lines, newline-delimited, blank lines included; each file is read in full to count them.
@@ -86,6 +86,16 @@ Share by size[0m
 - After the table, two share charts list each type's percentage of total count and total size, sorted descending, drawn as Unicode block bars scaled so the full bar width equals 100%; each type keeps a stable color across both charts.
 - Colors are used only when stdout is a TTY and NO_COLOR is not set.
 - If the path is not a directory, the tool prints an error and exits with code 1.
+
+## Project layout
+
+- src/index.ts: CLI entry, argument parsing, top-level error handling
+- src/scan.ts: directory walking and stats aggregation; IGNORED_DIRS lives here
+- src/report.ts: summary table and share charts
+- src/style.ts: ANSI palette and the paint helper
+- src/types.ts: FileInfo and ScanResult types
+
+Relative imports use .ts specifiers so Node runs the source directly; rewriteRelativeImportExtensions in tsconfig.json rewrites them to .js when tsc emits to dist.
 
 ## Commands
 
