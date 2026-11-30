@@ -2,7 +2,7 @@ import {readdir, readFile, stat} from "node:fs/promises";
 import path from "node:path";
 import type {FileInfo, ScanResult} from "./types.ts";
 
-export const IGNORED_DIRS = new Set(["node_modules"]);
+export const IGNORED_DIRS = new Set(["node_modules", ".git"]);
 
 function countLines(content: Buffer): number {
     if (content.length === 0 || content.includes(0)) {
@@ -40,12 +40,16 @@ async function scanDir(dir: string, result: ScanResult): Promise<void> {
 
             await scanDir(fullPath, result);
         } else if (entry.isFile()) {
+            const extension = path.extname(entry.name).toLowerCase();
+
+            if (extension === "") {
+                continue;
+            }
+
             const [fileInfo, content] = await Promise.all([
                 stat(fullPath),
                 readFile(fullPath)
             ]);
-
-            const extension = path.extname(entry.name).toLowerCase() || "(No extension name)"
 
             const current = result.fileTypes.get(extension) ?? {
                 count: 0,

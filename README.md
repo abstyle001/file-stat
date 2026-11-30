@@ -13,14 +13,14 @@ npm run dev -- D:\some\dir   # scan a specific directory
 npm run dev -- /path/to/dir
 ```
 
-Or build first and run the compiled output:
+Or build a single self-contained JS file and run it:
 
 ```
 npm run build
-node dist/index.js D:\some\dir
+node dist/index.cjs D:\some\dir
 ```
 
-The bin entry in package.json points to dist/index.js, so after `npm link` the tool is available globally as `file-stat <dir>`.
+dist/index.cjs is a standalone CommonJS bundle: one file, no sibling modules, and no package.json needed next to it. Copy it anywhere and run it with plain node; renaming it to .js also works outside a "type": "module" package. The bin entry in package.json points to it, so after `npm link` the tool is available globally as `file-stat <dir>`.
 
 ## Example
 
@@ -34,51 +34,36 @@ Start scan: D:\project\file-stat
 [0m
 [1m[33mFileType        FileCount       TotalSize       LineCount[0m
 [90m----------------------------------------------------------[0m
-[36m(No extension name)[0m[33m45              [0m[32m20.07 KB        [0m[34m76[0m
-[36m.sample         [0m[33m14              [0m[32m25.22 KB        [0m[34m868[0m
-[36m.idx            [0m[33m1               [0m[32m1.24 KB         [0m[34m0[0m
-[36m.pack           [0m[33m1               [0m[32m5.20 KB         [0m[34m0[0m
-[36m.rev            [0m[33m1               [0m[32m80 B            [0m[34m0[0m
 [36m.iml            [0m[33m1               [0m[32m469 B           [0m[34m12[0m
-[36m.xml            [0m[33m3               [0m[32m6.12 KB         [0m[34m156[0m
-[36m.json           [0m[33m3               [0m[32m14.51 KB        [0m[34m463[0m
-[36m.md             [0m[33m1               [0m[32m2.56 KB         [0m[34m60[0m
-[36m.ts             [0m[33m5               [0m[32m7.07 KB         [0m[34m280[0m
+[36m.xml            [0m[33m3               [0m[32m7.28 KB         [0m[34m172[0m
+[36m.json           [0m[33m3               [0m[32m28.95 KB        [0m[34m944[0m
+[36m.md             [0m[33m1               [0m[32m2.83 KB         [0m[34m60[0m
+[36m.ts             [0m[33m5               [0m[32m7.15 KB         [0m[34m285[0m
 [90m----------------------------------------------------------[0m
-[32mTotalCount: 75[0m
-[32mTotalSize: 82.52 KB[0m
-[32mTotalLines: 1915[0m
+[32mTotalCount: 13[0m
+[32mTotalSize: 46.66 KB[0m
+[32mTotalLines: 1473[0m
 [1m[33m
 Share by count[0m
-[36m(No extension name)[0m[36m██████████████████[0m 60.0%
-[33m.sample         [0m[33m█████▋[0m 18.7%
-[34m.ts             [0m[34m██[0m 6.7%
-[36m.xml            [0m[36m█▎[0m 4.0%
-[33m.json           [0m[33m█▎[0m 4.0%
-[32m.idx            [0m[32m▍[0m 1.3%
-[34m.pack           [0m[34m▍[0m 1.3%
-[35m.rev            [0m[35m▍[0m 1.3%
-[31m.iml            [0m[31m▍[0m 1.3%
-[32m.md             [0m[32m▍[0m 1.3%
+[35m.ts             [0m[35m███████████▌[0m 38.5%
+[33m.xml            [0m[33m██████▉[0m 23.1%
+[32m.json           [0m[32m██████▉[0m 23.1%
+[36m.iml            [0m[36m██▎[0m 7.7%
+[34m.md             [0m[34m██▎[0m 7.7%
 [1m[33m
 Share by size[0m
-[33m.sample         [0m[33m█████████▏[0m 30.6%
-[36m(No extension name)[0m[36m███████▎[0m 24.3%
-[33m.json           [0m[33m█████▎[0m 17.6%
-[34m.ts             [0m[34m██▋[0m 8.6%
-[36m.xml            [0m[36m██▎[0m 7.4%
-[34m.pack           [0m[34m█▉[0m 6.3%
-[32m.md             [0m[32m▉[0m 3.1%
-[32m.idx            [0m[32m▌[0m 1.5%
-[31m.iml            [0m[31m▏[0m 0.6%
-[35m.rev            [0m[35m[0m 0.1%
+[32m.json           [0m[32m██████████████████▋[0m 62.0%
+[33m.xml            [0m[33m████▋[0m 15.6%
+[35m.ts             [0m[35m████▋[0m 15.3%
+[34m.md             [0m[34m█▉[0m 6.1%
+[36m.iml            [0m[36m▎[0m 1.0%
 ```
 
 ## Counting rules
 
 - Recursive: all subdirectories are included.
-- node_modules is skipped at every depth. To ignore other directories, edit IGNORED_DIRS in src/scan.ts.
-- Extensions are lowercased; files without an extension are grouped as (No extension name).
+- node_modules and .git are skipped at every depth. To ignore more directories, edit IGNORED_DIRS in src/scan.ts.
+- Extensions are lowercased; files without an extension are skipped entirely.
 - Sizes are formatted as B/KB/MB/GB/TB with two decimals.
 - LineCount is the number of physical lines, newline-delimited, blank lines included; each file is read in full to count them.
 - Files containing a NUL byte are treated as binary and count as 0 lines.
@@ -95,10 +80,10 @@ Share by size[0m
 - src/style.ts: ANSI palette and the paint helper
 - src/types.ts: FileInfo and ScanResult types
 
-Relative imports use .ts specifiers so Node runs the source directly; rewriteRelativeImportExtensions in tsconfig.json rewrites them to .js when tsc emits to dist.
+Relative imports use .ts specifiers so Node runs the source directly. npm run build bundles the source into a single dist/index.cjs with esbuild; tsc (npm run check) does type-checking only.
 
 ## Commands
 
 - `npm run dev`: run src/index.ts directly
-- `npm run build`: compile to dist/ with tsc
+- `npm run build`: bundle to a single dist/index.cjs with esbuild
 - `npm run check`: type check without emitting (tsc --noEmit)
