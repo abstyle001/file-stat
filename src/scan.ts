@@ -2,7 +2,8 @@ import {readdir, readFile, stat} from "node:fs/promises";
 import path from "node:path";
 import type {FileInfo, ScanResult} from "./types.ts";
 
-export const IGNORED_DIRS: ReadonlySet<string> = new Set(["node_modules", ".git"]);
+// Files above this size are counted with their size but not read, so they add 0 lines.
+export const MAX_READ_SIZE = 16 * 1024 * 1024;
 
 function countLines(content: Buffer): number {
     if (content.length === 0 || content.includes(0)) {
@@ -46,18 +47,21 @@ async function scanDir(dir: string, ignoredDirs: ReadonlySet<string>, result: Sc
                 continue;
             }
 
-            const [fileInfo, content] = await Promise.all([
-                stat(fullPath),
-                readFile(fullPath)
-            ]);
+            const fileInfo = await stat(fullPath);
+
+            let lines = 0;
+
+            if (fileInfo.size <= MAX_READ_SIZE) {
+                lines = countLines(await readFile(fullPath));
+            } else {
+                result.unreadFiles++;
+            }
 
             const current = result.fileTypes.get(extension) ?? {
                 count: 0,
                 size: 0,
                 lines: 0
-            }
-
-            const lines = countLines(content);
+            };
 
             current.count++;
             current.size += fileInfo.size;
@@ -72,14 +76,12 @@ async function scanDir(dir: string, ignoredDirs: ReadonlySet<string>, result: Sc
     }
 }
 
-export async function scanDirectory(
-    dir: string,
-    ignoredDirs: ReadonlySet<string> = IGNORED_DIRS
-): Promise<ScanResult> {
+export async function scanDirectory(dir: string, ignoredDirs: ReadonlySet<string> = new Set()): Promise<ScanResult> {
     const result: ScanResult = {
         totalFiles: 0,
         totalSize: 0,
         totalLines: 0,
+        unreadFiles: 0,
         fileTypes: new Map<string, FileInfo>()
     };
 

@@ -1,3 +1,4 @@
+import {MAX_READ_SIZE} from "./scan.ts";
 import {colors, paint} from "./style.ts";
 import type {ScanResult} from "./types.ts";
 
@@ -97,6 +98,15 @@ export function printSummaryTable(result: ScanResult): void {
     console.log(paint(`TotalCount: ${result.totalFiles}`, colors.green));
     console.log(paint(`TotalSize: ${formatSize(result.totalSize)}`, colors.green));
     console.log(paint(`TotalLines: ${result.totalLines}`, colors.green));
+
+    if (result.unreadFiles > 0) {
+        console.log(
+            paint(
+                `Not read: ${result.unreadFiles} file(s) over ${formatSize(MAX_READ_SIZE)}, counted as 0 lines`,
+                colors.gray
+            )
+        );
+    }
 }
 
 export function printShareCharts(result: ScanResult): void {
