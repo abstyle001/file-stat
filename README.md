@@ -8,16 +8,20 @@ Run the TypeScript source directly (needs Node 23.6 or newer for type stripping)
 
 ```
 npm install
-npm run dev                  # scan the current directory
-npm run dev -- D:\some\dir   # scan a specific directory
-npm run dev -- /path/to/dir
+npm run dev                                                 # scan the current directory
+npm run dev -- D:\some\dir                                    # scan a specific directory
+npm run dev -- D:\some\dir --ignore-dir dist --ignore-dir build # skip directories by name, repeatable
+npm run dev -- D:\some\dir --ignore-dirs "dist, build"          # same, as a comma-separated list
 ```
+
+Options may come before or after the target directory, and `--ignore-dir=dist` works as well.
 
 Or build a single self-contained JS file and run it:
 
 ```
 npm run build
 node dist/index.cjs D:\some\dir
+node dist/index.cjs D:\some\dir --ignore-dir dist
 ```
 
 dist/index.cjs is a standalone CommonJS bundle: one file, no sibling modules, and no package.json needed next to it. Copy it anywhere and run it with plain node; renaming it to .js also works outside a "type": "module" package. The bin entry in package.json points to it, so after `npm link` the tool is available globally as `file-stat <dir>`.
@@ -62,7 +66,7 @@ Share by size[0m
 ## Counting rules
 
 - Recursive: all subdirectories are included.
-- node_modules and .git are skipped at every depth. To ignore more directories, edit IGNORED_DIRS in src/scan.ts.
+- node_modules and .git are always skipped. --ignore-dir NAME (repeatable) and --ignore-dirs "a, b" (comma-separated) skip more directories; both forms can be combined. Names are matched at every depth, so --ignore-dir dist skips every directory named dist wherever it is. A value containing a path separator is reduced to its last segment: src/dist and dist/ both mean dist.
 - Extensions are lowercased; files without an extension are skipped entirely.
 - Sizes are formatted as B/KB/MB/GB/TB with two decimals.
 - LineCount is the number of physical lines, newline-delimited, blank lines included; each file is read in full to count them.
@@ -75,7 +79,7 @@ Share by size[0m
 ## Project layout
 
 - src/index.ts: CLI entry, argument parsing, top-level error handling
-- src/scan.ts: directory walking and stats aggregation; IGNORED_DIRS lives here
+- src/scan.ts: directory walking and stats aggregation; the default IGNORED_DIRS lives here
 - src/report.ts: summary table and share charts
 - src/style.ts: ANSI palette and the paint helper
 - src/types.ts: FileInfo and ScanResult types

@@ -2,7 +2,7 @@ import {readdir, readFile, stat} from "node:fs/promises";
 import path from "node:path";
 import type {FileInfo, ScanResult} from "./types.ts";
 
-export const IGNORED_DIRS = new Set(["node_modules", ".git"]);
+export const IGNORED_DIRS: ReadonlySet<string> = new Set(["node_modules", ".git"]);
 
 function countLines(content: Buffer): number {
     if (content.length === 0 || content.includes(0)) {
@@ -25,7 +25,7 @@ function countLines(content: Buffer): number {
     return lines;
 }
 
-async function scanDir(dir: string, result: ScanResult): Promise<void> {
+async function scanDir(dir: string, ignoredDirs: ReadonlySet<string>, result: ScanResult): Promise<void> {
     const entries = await readdir(dir, {
         withFileTypes: true
     });
@@ -34,11 +34,11 @@ async function scanDir(dir: string, result: ScanResult): Promise<void> {
         const fullPath = path.join(dir, entry.name);
 
         if (entry.isDirectory()) {
-            if (IGNORED_DIRS.has(entry.name)) {
+            if (ignoredDirs.has(entry.name)) {
                 continue;
             }
 
-            await scanDir(fullPath, result);
+            await scanDir(fullPath, ignoredDirs, result);
         } else if (entry.isFile()) {
             const extension = path.extname(entry.name).toLowerCase();
 
@@ -72,7 +72,10 @@ async function scanDir(dir: string, result: ScanResult): Promise<void> {
     }
 }
 
-export async function scanDirectory(dir: string): Promise<ScanResult> {
+export async function scanDirectory(
+    dir: string,
+    ignoredDirs: ReadonlySet<string> = IGNORED_DIRS
+): Promise<ScanResult> {
     const result: ScanResult = {
         totalFiles: 0,
         totalSize: 0,
@@ -80,7 +83,7 @@ export async function scanDirectory(dir: string): Promise<ScanResult> {
         fileTypes: new Map<string, FileInfo>()
     };
 
-    await scanDir(dir, result);
+    await scanDir(dir, ignoredDirs, result);
 
     return result;
 }
